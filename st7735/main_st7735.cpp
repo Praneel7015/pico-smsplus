@@ -151,6 +151,7 @@ extern "C" void __not_in_flash_func(sms_render_line)(int line, const uint8_t *bu
  * it ~2x the 5-bit value (<= 62). Game Gear (160 -> 160) doubles instead.
  * Down: a row adds up row_u line weights, so fields stay <= 62*9 = 558. */
 #define FIELD_MASK62 0x03F0FC3Fu
+#define FIELD_HALF4 0x00200802u /* 2 in each field: rounds the >> 2 */
 static uint32_t acc[2][ST7735_WIDTH];
 
 static void __not_in_flash_func(add_line)(const uint32_t *p, bool narrow, uint32_t *a, unsigned wa,
@@ -167,11 +168,11 @@ static void __not_in_flash_func(add_line)(const uint32_t *p, bool narrow, uint32
     }
     for (unsigned g = 0; g < 32; g++, p += 8, a += 5, b += 5) {
         uint32_t o[5];
-        o[0] = ((p[0] * 5 + p[1] * 3) >> 2) & FIELD_MASK62;
-        o[1] = ((p[1] * 2 + p[2] * 5 + p[3]) >> 2) & FIELD_MASK62;
-        o[2] = (((p[3] + p[4]) * 4) >> 2) & FIELD_MASK62;
-        o[3] = ((p[4] + p[5] * 5 + p[6] * 2) >> 2) & FIELD_MASK62;
-        o[4] = ((p[6] * 3 + p[7] * 5) >> 2) & FIELD_MASK62;
+        o[0] = ((p[0] * 5 + p[1] * 3 + FIELD_HALF4) >> 2) & FIELD_MASK62;
+        o[1] = ((p[1] * 2 + p[2] * 5 + p[3] + FIELD_HALF4) >> 2) & FIELD_MASK62;
+        o[2] = (((p[3] + p[4]) * 4 + FIELD_HALF4) >> 2) & FIELD_MASK62;
+        o[3] = ((p[4] + p[5] * 5 + p[6] * 2 + FIELD_HALF4) >> 2) & FIELD_MASK62;
+        o[4] = ((p[6] * 3 + p[7] * 5 + FIELD_HALF4) >> 2) & FIELD_MASK62;
         for (unsigned t = 0; t < 5; t++) {
             a[t] += o[t] * wa;
             if (wb)
@@ -190,9 +191,9 @@ static void __not_in_flash_func(emit_row)(unsigned row, uint32_t *a, unsigned ro
     const uint32_t m6 = (65536 * 63 / 31 + row_u) / (2 * row_u);
     for (unsigned j = 0; j < ST7735_WIDTH; j++) {
         uint32_t v = a[j];
-        uint32_t r = (((v >> 20) & 1023) * m5) >> 16;
-        uint32_t g = (((v >> 10) & 1023) * m6) >> 16;
-        uint32_t b = ((v & 1023) * m5) >> 16;
+        uint32_t r = (((v >> 20) & 1023) * m5 + 0x8000) >> 16;
+        uint32_t g = (((v >> 10) & 1023) * m6 + 0x8000) >> 16;
+        uint32_t b = ((v & 1023) * m5 + 0x8000) >> 16;
         if (r > 31) r = 31;
         if (g > 63) g = 63;
         if (b > 31) b = 31;
@@ -285,8 +286,9 @@ static bool read_buttons()
     if (pressed(PIN_DOWN)) pad |= INPUT_DOWN;
     if (pressed(PIN_LEFT)) pad |= INPUT_LEFT;
     if (pressed(PIN_RIGHT)) pad |= INPUT_RIGHT;
-    if (pressed(PIN_B)) pad |= INPUT_BUTTON1;
-    if (pressed(PIN_A)) pad |= INPUT_BUTTON2;
+    /* sms.c reads INPUT_BUTTON2 as button 1 (bit 0x10) and INPUT_BUTTON1 as button 2 */
+    if (pressed(PIN_B)) pad |= INPUT_BUTTON2;
+    if (pressed(PIN_A)) pad |= INPUT_BUTTON1;
     bool sel = pressed(PIN_SELECT), start = pressed(PIN_START);
     if (start && !sel)
         sys |= IS_GG ? INPUT_START : INPUT_PAUSE;
@@ -326,8 +328,8 @@ static int type_of(const char *ext)
     return -1;
 }
 
-/* Find the ROM's file on the card: a .sms/.gg/.sg file whose first and last
- * 4 KiB match the flash. Gives the size, the type and the save file name. */
+/* Find the ROM's file on the card: a .sms/.gg/.sg file whose contents are
+ * the same as the flash. Gives the size, the type and the save file name. */
 static bool find_rom_file()
 {
     static FILINFO fi;
@@ -343,18 +345,23 @@ static bool find_rom_file()
             continue;
         FIL f;
         UINT n = 0;
-        uint32_t len = fi.fsize < sizeof(buf) ? fi.fsize : sizeof(buf);
         if (f_open(&f, fi.fname, FA_READ) != FR_OK)
             continue;
-        bool same = f_read(&f, buf, len, &n) == FR_OK && n == len && !memcmp(buf, rom_image, len);
-        if (same && fi.fsize > len)
-            same = f_lseek(&f, fi.fsize - len) == FR_OK && f_read(&f, buf, len, &n) == FR_OK &&
-                   n == len && !memcmp(buf, rom_image + fi.fsize - len, len);
+        /* Compare the whole file: regional versions and translations often
+         * share their first and last bytes, and flash past a ROM still
+         * holds the previous one. */
+        bool same = true;
+        for (uint32_t off = 0; same && off < fi.fsize; off += n) {
+            uint32_t want = fi.fsize - off < sizeof(buf) ? fi.fsize - off : sizeof(buf);
+            same = f_read(&f, buf, want, &n) == FR_OK && n == want && !memcmp(buf, rom_image + off, want);
+        }
         f_close(&f);
         if (same) {
             rom_bytes = fi.fsize;
             rom_type = type;
             size_t base = dot - fi.fname;
+            if (base + 9 > sizeof(save_path)) /* room for ".sav" and, in tmp_path, ".tmp" */
+                base = sizeof(save_path) - 9;
             memcpy(save_path, fi.fname, base);
             strcpy(save_path + base, ".sav");
             found = true;
