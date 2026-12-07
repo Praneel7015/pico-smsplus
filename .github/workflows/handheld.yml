@@ -1,0 +1,65 @@
+# Builds the Pico handheld (ST7735) .uf2 files on every push, and publishes
+# them as a GitHub release when a tag like st7735-v1.0 is pushed:
+#   git tag st7735-v1.0 && git push fork st7735-v1.0
+name: Handheld build
+
+on:
+  push:
+    branches: [st7735]
+    tags: ['st7735-v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ARM_GCC: 14.2.rel1
+  PICO_SDK_VERSION: 2.1.1
+  PICO_EXTRAS_COMMIT: 52fd7a786ce47c989afeaee67e0c6aebee56ed2d
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Cache the Arm toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/arm-gnu-toolchain
+          key: arm-gnu-toolchain-${{ env.ARM_GCC }}
+
+      - name: Install the toolchain and the Pico SDK
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q cmake ninja-build build-essential python3
+          if [ ! -x ~/arm-gnu-toolchain/bin/arm-none-eabi-gcc ]; then
+            mkdir -p ~/arm-gnu-toolchain
+            curl -fsSL "https://developer.arm.com/-/media/Files/downloads/gnu/$ARM_GCC/binrel/arm-gnu-toolchain-$ARM_GCC-x86_64-arm-none-eabi.tar.xz" \
+              | tar -xJ --strip-components=1 -C ~/arm-gnu-toolchain
+          fi
+          echo "$HOME/arm-gnu-toolchain/bin" >> "$GITHUB_PATH"
+          git clone -q --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk ~/pico-sdk
+          git -C ~/pico-sdk submodule update -q --init --depth 1 lib/tinyusb
+          echo "PICO_SDK_PATH=$HOME/pico-sdk" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: .github/scripts/build-handheld.sh dist
+
+      - name: Keep the files (Actions run page, 30 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Master System-${{ github.sha }}
+          path: dist/
+          retention-days: 30
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/st7735-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "Master System for the Pico handheld $GITHUB_REF_NAME" \
+            --notes-file .github/release-notes.md

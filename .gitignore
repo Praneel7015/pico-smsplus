@@ -397,3 +397,5 @@ MigrationBackup/
 # Host test harness build output and run results
 hosttest/sms_host
 hosttest/out/
+dist/
+build-ci/

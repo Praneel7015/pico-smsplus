@@ -14,6 +14,14 @@ on real hardware: it was checked in a cycle-counted RP2040 emulator (see
 
 Without `-DST7735=ON` this repository builds exactly as before.
 
+## Download
+
+Ready-made files are on the [releases page](https://github.com/Praneel7015/pico-smsplus/releases/latest):
+`SMS.uf2` (for the SD boot loader) and `SMS-standalone.uf2`. The SD boot loader itself (`handheld_loader.uf2`) is in the
+[Pico-GB release](https://github.com/Praneel7015/Pico-GB/releases/latest).
+
+Every push is built by GitHub Actions (`.github/workflows/handheld.yml`), and a tag like `st7735-v1.0` publishes a release. To build the same files on a PC (arm-none-eabi-gcc and pico-sdk 2.1.1): `PICO_SDK_PATH=/path/to/pico-sdk .github/scripts/build-handheld.sh` puts them in `dist/`.
+
 ## What it does
 
 * **Picture**, scaled by area averaging, nothing cropped:
