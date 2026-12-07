@@ -101,7 +101,7 @@ battery RAM):
 * `st7735.c/.h`, `sdcard.c`, `handheld_boot.h`, `handheld_app.cmake`: MIT,
   shared with the other handheld ports
 * `fatfs/`: FatFs by ChaN (its own BSD-style licence, `fatfs/LICENSE.txt`)
-* `i2s/`: I2S output by Vincent Mistler (MIT), from Pico-GB
+* `i2s/`: I2S output from Pico-GB: `i2s.c`/`i2s.h` by Vincent Mistler (MIT), `audio_i2s.pio` by Raspberry Pi (BSD-3-Clause)
 
 The emulator core in `smsplus/` is unchanged.
 

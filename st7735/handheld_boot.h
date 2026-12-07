@@ -1,7 +1,8 @@
 /*
  * Pico handheld boot loader: flash layout and the app side of the protocol.
  *
- * Copyright (c) 2026 Praneel7015. MIT License (see LICENSE at the top of this repository).
+ * Copyright (c) 2026 Praneel7015. MIT License (the full text is in st7735.c
+ * in this folder; this repository as a whole is GPL-3).
  * Written with the help of an AI assistant (Anthropic's Claude).
  *
  *   0x10000000  +--------------------------+
