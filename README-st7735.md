@@ -70,9 +70,9 @@ cmake --build build-st
 | `sms_st7735` | flashing on its own; then flash a ROM to 0x10080000, e.g. `picotool load -v -t bin game.sms -o 0x10080000` |
 
 Display settings are passed with
-`-DST7735_DEFS="ST7735_MADCTL=0x68;ST7735_INVERT=1"`: `ST7735_MADCTL=0x68`
-if the picture is upside down, toggle 0x08 (`0xA0`, `0x60`) if red and blue
-are swapped, `ST7735_INVERT=1` if the colours look like a negative,
+`-DST7735_DEFS="ST7735_MADCTL=0xA8;ST7735_INVERT=1"`: `ST7735_MADCTL=0xA8`
+if the picture is upside down (the default, `0x68`, puts the module's SD slot
+on top), toggle 0x08 (`0x60`, `0xA0`) if red and blue are swapped, `ST7735_INVERT=1` if the colours look like a negative,
 `ST7735_XOFF=1;ST7735_YOFF=2` if there is a line of garbage on one edge.
 
 ## With the boot loader
@@ -80,7 +80,7 @@ are swapped, `ST7735_INVERT=1` if the colours look like a negative,
 1. Flash the boot loader once (`handheld_loader.uf2` from the Pico-GB repo).
 2. Copy `SMS.uf2` and your `.sms`, `.gg` and `.sg` files to the root folder
    of the SD card.
-3. Hold SELECT while switching on, choose a game, press A.
+3. Switch on, choose a game from the list, press A.
 
 ## Speed
 
