@@ -25,7 +25,7 @@ pico_sdk_init()
 
 set(ST ${CMAKE_CURRENT_LIST_DIR})
 set(SMS_ROM_ADDR 0x10080000 CACHE STRING "Flash address of the ROM")
-set(ST7735_DEFS "" CACHE STRING "Display tuning, e.g. ST7735_MADCTL=0xA8")
+set(ST7735_DEFS "" CACHE STRING "Display tuning, e.g. ST7735_MADCTL=0xA0")
 
 include(${ST}/handheld_app.cmake)
 file(GLOB SMS_CORE ${ST}/../smsplus/*.c ${ST}/../smsplus/emu2413/*.c)

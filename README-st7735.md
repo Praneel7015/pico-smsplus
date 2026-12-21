@@ -70,9 +70,9 @@ cmake --build build-st
 | `sms_st7735` | flashing on its own; then flash a ROM to 0x10080000, e.g. `picotool load -v -t bin game.sms -o 0x10080000` |
 
 Display settings are passed with
-`-DST7735_DEFS="ST7735_MADCTL=0xA8;ST7735_INVERT=1"`: `ST7735_MADCTL=0xA8`
-if the picture is upside down (the default, `0x68`, puts the module's SD slot
-on top), toggle 0x08 (`0x60`, `0xA0`) if red and blue are swapped, `ST7735_INVERT=1` if the colours look like a negative,
+`-DST7735_DEFS="ST7735_MADCTL=0xA0;ST7735_INVERT=1"`: `ST7735_MADCTL=0xA0`
+if the picture is upside down (the default, `0x60`, puts the module's SD slot
+on top), set bit 0x08 (`0x68`, `0xA8`) if red and blue are swapped, `ST7735_INVERT=1` if the colours look like a negative,
 `ST7735_XOFF=1;ST7735_YOFF=2` if there is a line of garbage on one edge.
 
 ## With the boot loader

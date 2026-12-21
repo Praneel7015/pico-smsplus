@@ -18,8 +18,8 @@
  * ST7735 library (red tab).
  *
  * Wiring (Pico-GB handheld): SPI0, CS GP17, SCK GP18, MOSI GP19, DC GP20,
- * RST GP21, backlight GP22. Panel tuning: ST7735_MADCTL (0x68 landscape BGR,
- * SD slot on top; upside down 0xA8; red/blue swapped 0x60/0xA0), ST7735_XOFF/YOFF,
+ * RST GP21, backlight GP22. Panel tuning: ST7735_MADCTL (0x60 landscape RGB,
+ * SD slot on top; upside down 0xA0; red/blue swapped 0x68/0xA8), ST7735_XOFF/YOFF,
  * ST7735_INVERT. The ring of lines is sent by DMA, one RAMWR window per frame;
  * the DMA interrupt (ST7735_DMA_IRQ, 0 or 1) runs on the core that called
  * st7735_stream_begin().
@@ -58,7 +58,7 @@
 #define ST7735_PIN_BL 22
 #endif
 #ifndef ST7735_MADCTL
-#define ST7735_MADCTL 0x68
+#define ST7735_MADCTL 0x60
 #endif
 #ifndef ST7735_XOFF
 #define ST7735_XOFF 0
